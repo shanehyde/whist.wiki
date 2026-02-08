@@ -2,6 +2,10 @@
 
 Welcome to the Whist wiki!
 
+## Reference
+
+- [[Grammar|grammar]]
+
 ## Language Features
 
 - [[Closures|closures]]
