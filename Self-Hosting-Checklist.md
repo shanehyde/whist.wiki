@@ -54,7 +54,7 @@ This is the single biggest gap — strings are the compiler's lifeblood.
 The compiler has 44 `switch` statements, almost all dispatching on `node->type` or `type->kind`.
 This is the core control flow pattern for every compiler pass.
 
-- [ ] **9. Match on enums** — `match (expr) { Variant1 => { ... }, Variant2 => { ... } }` [#74](https://github.com/shanehyde/whist/issues/74)
+- [x] **9. Match on enums** — `match (expr) { Variant1 => { ... }, Variant2 => { ... } }` [#74](https://github.com/shanehyde/whist/issues/74)
   - *Test:* match on a simple enum, verify correct branch executes
   - *Why:* replaces every `switch (node->type)` in checker/codegen
 
