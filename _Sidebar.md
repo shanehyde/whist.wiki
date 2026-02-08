@@ -1,0 +1,455 @@
+# Whist Language Grammar
+
+This document describes the grammar of the Whist language in BNF (Backus-Naur Form) notation.
+
+## Notation
+
+- `<non-terminal>` — A non-terminal symbol
+- `'terminal'` — A terminal symbol (literal token)
+- `|` — Alternation (choice)
+- `[ ... ]` — Optional (zero or one)
+- `{ ... }` — Repetition (zero or more)
+- `( ... )` — Grouping
+
+---
+
+## Program Structure
+
+```bnf
+<program> ::= { <import-stmt> | <declaration> }
+
+<declaration> ::= [ 'public' | 'private' ] <func-defn>
+               | [ 'public' | 'private' ] <struct-decl>
+               | [ 'public' | 'private' ] <enum-decl>
+               | [ 'public' | 'private' ] <trait-decl>
+               | [ 'public' | 'private' ] <type-alias>
+               | [ 'public' | 'private' ] <var-decl>
+               | <impl-decl>
+               | <extern-module>
+```
+
+**Visibility:** Top-level declarations are private by default (file-local scope). The `public` keyword gives a declaration external linkage. In generated C code, private declarations are prefixed with `static`. The `main` function is always treated as having external linkage regardless of the `public` modifier.
+
+---
+
+## Declarations
+
+### Import Statement
+
+```bnf
+<import-stmt> ::= 'import' ( <identifier> | <string-literal> ) ';'
+```
+
+Import statements load declarations from external Whist source files. There are two forms:
+
+- **Module import:** `import std;` resolves the module name from the `lib/` directory (e.g., `lib/std.w`). Symbols from module imports must be accessed with module qualification: `std.print("hello")`. Unqualified access is an error.
+- **Relative import:** `import "./path/to/file.w";` or `import "../file.w";` resolves the path relative to the importing file's directory. String imports must start with `./` or `../`. Symbols from relative imports are merged into the current module and accessed without qualification.
+
+### Function Declaration
+
+```bnf
+<func-decl> ::= 'func' [ <receiver> ] <identifier> '(' [ <param-list> ] ')' [ ':' <type> ]
+<func-defn> ::= <func-decl> '{' <block> '}'
+
+<receiver> ::= '(' [ 'const' ] <identifier> [ '<' <type-arg-list> '>' ] ')'
+
+<param-list> ::= <param> { ',' <param> } [ ',' '...' ]
+               | '...'
+
+<param> ::= <identifier> [ ':' <type> ]
+
+<extern-module> ::= 'extern' <identifier> '{' { <func-decl> ';' } '}'
+```
+
+**Generic methods:** Methods can be defined on generic structs using type arguments in the receiver:
+- `func (Box<T>) get(): T` — method on any `Box<T>` instantiation
+- `func (Pair<i32, Box<T>>) set(v: Box<T>): void` — partially specialized method
+
+### Struct Declaration
+
+```bnf
+<struct-decl> ::= 'struct' <identifier> [ '<' <type-param-list> '>' ] '{' { <field-decl> } '}'
+
+<type-param-list> ::= <type-param> { ',' <type-param> }
+
+<type-param> ::= <identifier> [ ':' <identifier> ]
+
+<field-decl> ::= <identifier> ':' <type> [ ',' ]
+```
+
+**Generic structs:** Structs can be parameterized by one or more type parameters:
+- `struct Box<T> { value: T }` — single type parameter
+- `struct Pair<K, V> { key: K, value: V }` — multiple type parameters
+- `struct Box<T: HasValue> { item: T }` — type parameter with trait bound
+
+Generic structs are monomorphized at compile time, generating specialized C code for each instantiation (e.g., `Box<i64>` becomes `Box_i64`). When a type parameter has a trait bound, the concrete type argument must implement that trait.
+
+### Enum Declaration
+
+```bnf
+<enum-decl>    ::= 'enum' <identifier> [ '<' <type-param-list> '>' ] '{' { <enum-variant> } '}'
+
+<enum-variant> ::= <identifier> [ '(' <type> { ',' <type> } ')' ] [ ',' ]
+```
+
+### Trait Declaration
+
+```bnf
+<trait-decl>   ::= 'trait' <identifier> '{' { <trait-method> } '}'
+
+<trait-method> ::= [ 'const' ] 'func' <identifier> '(' [ <param-list> ] ')' [ ':' <type> ] ';'
+```
+
+Traits define a set of required method signatures that types can implement. Trait methods are declared without a receiver or body — just the function signature followed by a semicolon. Use `const func` to declare methods that require an immutable receiver. Impl blocks must match the const-ness exactly.
+
+### Impl Declaration
+
+```bnf
+<impl-decl>   ::= 'impl' <identifier> 'for' <identifier> [ '<' <type-arg-list> '>' ]
+                   '{' { <impl-method> } '}'
+
+<impl-method> ::= [ 'const' ] 'func' <identifier> '(' [ <param-list> ] ')' [ ':' <type> ] '{' <block> '}'
+```
+
+An `impl` block provides concrete method implementations for a trait on a specific type. Methods inside `impl` blocks do not specify a receiver — it is inferred from the `for Type` clause. Use `const func` for immutable-receiver methods. For generic target types, specify the type parameters on the impl header (e.g., `impl Drop for Box<T>`). All trait methods must be implemented.
+
+### Type Alias
+
+```bnf
+<type-alias> ::= 'type' <identifier> [ '<' <type-param-list> '>' ] '=' <type> ';'
+```
+
+Type aliases create alternative names for existing types. They are purely compile-time — aliases resolve to the underlying type during type checking and produce no C code.
+
+- **Simple alias:** `type UserId = i64;` — semantic naming for primitive types
+- **Struct alias:** `type Pos = Point;` — alternative name for a struct type
+- **Generic instantiation alias:** `type IntBox = Box<i64>;` — alias for a concrete generic instantiation
+- **Generic partial application:** `type StringPair<V> = Pair<string, V>;` — alias with its own type parameters that fills in some arguments of a generic type
+
+Aliases are fully interchangeable with the underlying type: `var id: UserId = 42;` is equivalent to `var id: i64 = 42;`.
+
+### Variable Declaration
+
+```bnf
+<var-decl> ::= ( 'var' | 'const' ) <identifier> [ ':' <type> ] [ '=' <expression> ] ';'
+            | 'var' <destruct-pattern> '=' <expression> ';'
+
+<destruct-pattern> ::= '(' <destruct-element> ',' <destruct-element> { ',' <destruct-element> } ')'
+
+<destruct-element> ::= <identifier>
+                    | <destruct-pattern>
+```
+
+**Tuple destructuring:** `var (a, b) = expr;` unpacks a tuple into individual variables. The number of elements must match the tuple's arity. Nested patterns are supported: `var (x, (y, z)) = (1, (2, 3));` unpacks nested tuples.
+
+---
+
+## Types
+
+```bnf
+<type> ::= <identifier>
+        | <identifier> '<' <type-arg-list> '>'
+        | '*' <type>
+        | '[' [ <expression> ] ']' <type>
+        | '(' <type> ',' <type> { ',' <type> } ')'
+
+<type-arg-list> ::= <type> { ',' <type> }
+```
+
+**Built-in types** are resolved as identifiers: `void`, `bool`, `i8`–`i64`, `u8`–`u64`, `f32`, `f64`, `char`, `string`, `voidptr`. `voidptr` maps to `void*` in C and is used for opaque pointer handles. It supports `null` assignment and equality comparison (`==`/`!=`) with `null`, but no arithmetic.
+
+**Generic types:** `Box<i64>` or `Pair<i32, string>` instantiate a generic struct with concrete type arguments. Nested generics are supported: `Box<Pair<i32, i64>>`.
+
+**Tuple types:** `(T1, T2)` or `(T1, T2, T3, ...)` represent fixed-size heterogeneous collections. Tuples must have at least two elements.
+
+**Span types:** `Span<T>` is a builtin generic type representing an immutable view into contiguous memory (array, span, or vec). Spans have:
+- `span.count` — number of elements (read-only)
+- `span[i]` — bounds-checked element access (panics if out of bounds)
+- `span.data` — private (compile error if accessed directly)
+
+Create spans using slice syntax: `var s: Span<i64> = arr[:];`
+
+**Vec types:** `Vec<T>` is a builtin generic type representing a dynamically-growable array. Vecs are RC-managed (created with `new`) and have:
+- `vec.count` — number of elements (read-only, `i64`)
+- `vec.capacity` — current capacity (read-only, `i64`)
+- `vec[i]` — bounds-checked element access (panics if out of bounds)
+- `vec[i] = x` — bounds-checked element write
+- `vec.push(x)` — append an element
+- `vec.pop()` — remove and return the last element (panics if empty)
+- `vec.clear()` — remove all elements (decrements RC for struct elements)
+- `vec.data` — private (compile error if accessed directly)
+- Slice syntax produces a `Span<T>`: `vec[:]`, `vec[1:3]`, `vec[2:]`
+
+Create vecs: `var v = new Vec<i64>{};` or `var v = new Vec<i64>{1, 2, 3};`
+
+---
+
+## Statements
+
+```bnf
+<statement> ::= <var-decl>
+             | <if-stmt>
+             | <while-stmt>
+             | <for-stmt>
+             | <foreach-stmt>
+             | <match-stmt>
+             | <return-stmt>
+             | <break-stmt>
+             | <continue-stmt>
+             | <defer-stmt>
+             | <block>
+             | <expr-stmt>
+
+<block> ::= '{' { <statement> } '}'
+
+<if-stmt> ::= 'if' '(' <expression> ')' '{' <block> '}' [ 'else' ( <if-stmt> | '{' <block> '}' ) ]
+
+<while-stmt> ::= 'while' '(' <expression> ')' '{' <block> '}'
+
+<for-stmt> ::= 'for' '(' [ <for-init> ] ';' [ <expression> ] ';' [ <expression> ] ')' '{' <block> '}'
+
+<for-init> ::= <var-decl>
+            | <expression>
+
+<foreach-stmt> ::= 'foreach' '(' 'const' <identifier> 'in' <expression> '..' <expression> [ 'by' <expression> ] ')' '{' <block> '}'
+
+The range `start..end` is **end-exclusive**: iterates from `start` up to but not including `end`. For example, `0..5` iterates `0, 1, 2, 3, 4`.
+
+<return-stmt> ::= 'return' [ <expression> ] ';'
+
+<break-stmt> ::= 'break' ';'
+
+<continue-stmt> ::= 'continue' ';'
+
+<defer-stmt> ::= 'defer' <statement>
+
+<match-stmt> ::= 'match' '(' <expression> ')' '{' { <match-arm> } '}'
+
+<match-arm> ::= <match-pattern> '=>' <statement> [ ',' ]
+
+<match-pattern> ::= '_'
+                  | <identifier> [ '(' <identifier> { ',' <identifier> } ')' ]
+                  | <identifier> '::' <identifier> [ '(' <identifier> { ',' <identifier> } ')' ]
+```
+
+Match statements destructure enum values by variant. The expression must be an enum type. Each arm matches a variant pattern and binds payload fields to local variables. Variant names can be unqualified (`Some(v)`) or qualified (`Option::Some(v)`). The wildcard pattern `_` matches any variant. Commas between arms are optional.
+
+```bnf
+<expr-stmt> ::= <expression> ';'
+```
+
+---
+
+## Expressions
+
+### Expression (with assignment)
+
+```bnf
+<expression> ::= <assignment>
+
+<assignment> ::= <or-expr> [ <assign-op> <assignment> ]
+
+<assign-op> ::= '=' | '+=' | '-=' | '*=' | '/=' | '%='
+             | '&=' | '|=' | '^=' | '<<=' | '>>='
+```
+
+### Binary Expressions (by precedence, lowest to highest)
+
+```bnf
+<or-expr> ::= <and-expr> { '||' <and-expr> }
+
+<and-expr> ::= <bit-or-expr> { '&&' <bit-or-expr> }
+
+<bit-or-expr> ::= <bit-xor-expr> { '|' <bit-xor-expr> }
+
+<bit-xor-expr> ::= <bit-and-expr> { '^' <bit-and-expr> }
+
+<bit-and-expr> ::= <equality-expr> { '&' <equality-expr> }
+
+<equality-expr> ::= <comparison-expr> { ( '==' | '!=' ) <comparison-expr> }
+
+<comparison-expr> ::= <shift-expr> { ( '<' | '>' | '<=' | '>=' ) <shift-expr> }
+
+<shift-expr> ::= <term-expr> { ( '<<' | '>>' ) <term-expr> }
+
+<term-expr> ::= <factor-expr> { ( '+' | '-' ) <factor-expr> }
+
+<factor-expr> ::= <unary-expr> { ( '*' | '/' | '%' ) <unary-expr> }
+```
+
+### Unary Expressions
+
+```bnf
+<unary-expr> ::= <unary-op> <unary-expr>
+              | <postfix-expr>
+
+<unary-op> ::= '!' | '-' | '~' | '&' | '*'
+```
+
+### Postfix Expressions
+
+```bnf
+<postfix-expr> ::= <primary-expr> { <postfix-op> }
+
+<postfix-op> ::= '(' [ <arg-list> ] ')'       (* function call *)
+              | '[' <expression> ']'           (* index *)
+              | '[' [ <expression> ] ':' [ <expression> ] ']'  (* slice *)
+              | '.' <identifier>               (* member access *)
+              | '->' <identifier>              (* pointer member access *)
+
+<arg-list> ::= <expression> { ',' <expression> }
+```
+
+### Primary Expressions
+
+```bnf
+<primary-expr> ::= <int-literal>
+                | <float-literal>
+                | <string-literal>
+                | <char-literal>
+                | 'true'
+                | 'false'
+                | 'null'
+                | 'self'
+                | <identifier>
+                | <enum-value-access>
+                | '(' <expression> ')'
+                | <new-expr>
+                | <tuple-literal>
+                | <array-literal>
+
+<new-expr> ::= 'new' <type> '{' [ <init-list> ] '}'
+
+<init-list> ::= <field-init-list>
+             | <element-list>
+
+<enum-value-access> ::= <identifier> '::' <identifier>
+
+<array-literal> ::= '[' [ <expression> { ',' <expression> } [ ',' ] ] ']'
+
+<field-init-list> ::= <field-init> { ',' <field-init> } [ ',' ]
+
+<field-init> ::= <identifier> ':' <expression>
+
+<element-list> ::= <expression> { ',' <expression> } [ ',' ]
+
+<tuple-literal> ::= '(' <expression> ',' <expression> { ',' <expression> } ')'
+```
+
+**Tuple literals:** `(1, "hello")` creates a tuple value. Tuples must have at least two elements. Access elements by index: `t[0]`, `t[1]`.
+
+**Array literals:** `[1, 2, 3, 4, 5]` creates an array. The element type is inferred from the first element. All elements must have compatible types. Trailing commas are allowed.
+
+**New expressions:** `new Point { x: 1, y: 2 }` heap-allocates a struct with reference counting. `new Vec<i64>{1, 2, 3}` heap-allocates a Vec with initial elements (or `new Vec<i64>{}` for empty). The returned pointer is automatically freed when its reference count drops to zero. Copies of RC pointers (`var q = p`) increment the reference count. RC variables are automatically decremented when they go out of scope.
+
+**Slice expressions:** `arr[start:end]` creates a `Span<T>` view into an array, span, or vec. Both bounds are optional:
+- `arr[:]` — full span (all elements)
+- `arr[1:]` — from index 1 to end
+- `arr[:3]` — from start to index 3 (exclusive)
+- `arr[1:3]` — from index 1 to 3 (exclusive)
+
+---
+
+## Lexical Elements
+
+### Keywords
+
+```
+break    const    continue    defer     else      enum
+extern   false    for         foreach   func      if
+impl     import   in          match     new       null
+public   private  return      self      struct    trait
+true     type     var         while
+```
+
+### Identifiers
+
+```bnf
+<identifier> ::= ( <letter> | '_' ) { <letter> | <digit> | '_' }
+
+<letter> ::= 'a' | ... | 'z' | 'A' | ... | 'Z'
+
+<digit> ::= '0' | ... | '9'
+```
+
+### Literals
+
+```bnf
+<int-literal> ::= <decimal-literal>
+               | <hex-literal>
+               | <binary-literal>
+               | <octal-literal>
+
+<decimal-literal> ::= <digit> { <digit> }
+
+<hex-literal> ::= '0' ( 'x' | 'X' ) <hex-digit> { <hex-digit> }
+
+<binary-literal> ::= '0' ( 'b' | 'B' ) <binary-digit> { <binary-digit> }
+
+<octal-literal> ::= '0' ( 'o' | 'O' ) <octal-digit> { <octal-digit> }
+
+<hex-digit> ::= <digit> | 'a' | ... | 'f' | 'A' | ... | 'F'
+
+<binary-digit> ::= '0' | '1'
+
+<octal-digit> ::= '0' | ... | '7'
+
+<float-literal> ::= <digit> { <digit> } '.' <digit> { <digit> } [ <exponent> ]
+                 | <digit> { <digit> } <exponent>
+
+<exponent> ::= ( 'e' | 'E' ) [ '+' | '-' ] <digit> { <digit> }
+
+<string-literal> ::= '"' { <string-char> } '"'
+
+<string-char> ::= <any-char-except-quote-or-backslash>
+               | <escape-sequence>
+
+<char-literal> ::= '\'' ( <char-char> | <escape-sequence> ) '\''
+
+<char-char> ::= <any-char-except-quote-or-backslash>
+
+<escape-sequence> ::= '\\' ( 'n' | 't' | 'r' | '0' | '\\' | '\'' | '"' )
+                   | '\\x' <hex-digit> <hex-digit>
+                   | '\\' <octal-digit> [ <octal-digit> [ <octal-digit> ] ]
+```
+
+### Operators and Punctuation
+
+```
++     -     *     /     %     &     |     ^     ~     !
+=     <     >
++=    -=    *=    /=    %=    &=    |=    ^=
+==    !=    <=    >=    &&    ||    <<    >>    <<=   >>=
+->    =>    ::    ..
+(     )     {     }     [     ]     ;     :     ,     .
+```
+
+### Comments
+
+```bnf
+<line-comment> ::= '//' { <any-char-except-newline> } <newline>
+
+<block-comment> ::= '/*' { <any-char> } '*/'
+```
+
+---
+
+## Operator Precedence
+
+From lowest to highest precedence:
+
+| Precedence | Operators                                                | Associativity |
+| ---------- | -------------------------------------------------------- | ------------- |
+| 1          | `=` `+=` `-=` `*=` `/=` `%=` `&=` `\|=` `^=` `<<=` `>>=` | Right         |
+| 2          | `\|\|`                                                   | Left          |
+| 3          | `&&`                                                     | Left          |
+| 4          | `\|`                                                     | Left          |
+| 5          | `^`                                                      | Left          |
+| 6          | `&`                                                      | Left          |
+| 7          | `==` `!=`                                                | Left          |
+| 8          | `<` `>` `<=` `>=`                                        | Left          |
+| 9          | `<<` `>>`                                                | Left          |
+| 10         | `+` `-`                                                  | Left          |
+| 11         | `*` `/` `%`                                              | Left          |
+| 12         | `!` `-` `~` `&` `*` (unary prefix)                       | Right         |
+| 13         | `()` `[]` `.` `->` (postfix)                             | Left          |
