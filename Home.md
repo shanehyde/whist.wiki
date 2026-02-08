@@ -6,6 +6,7 @@ Welcome to the Whist wiki!
 
 - [[Grammar|grammar]]
 - [[Self-Hosting Checklist|Self-Hosting-Checklist]]
+- [[Progress|Progress]]
 
 ## Language Features
 
