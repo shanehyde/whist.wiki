@@ -75,17 +75,17 @@ This is the core control flow pattern for every compiler pass.
 The compiler uses a custom hash table for symbol lookup (scope chains, type registries).
 The existing `hash_table.w` test shows it's *possible* with generics, but a built-in is better.
 
-- [ ] **12. HashMap\<K,V\> built-in type** — `new HashMap<K,V>{}` with methods: [#77](https://github.com/shanehyde/whist/issues/77)
+- [x] **12. HashMap\<K,V\> built-in type** — `new HashMap<K,V>{}` with methods: [#77](https://github.com/shanehyde/whist/issues/77)
   - `map.set(key, value)`, `map.get(key): Option<V>`, `map.has(key): bool`
   - `map.delete(key)`, `map.count`: i64, `map.keys(): Vec<K>`
   - *Test:* insert, lookup, delete, iterate keys
   - *Why:* symbol tables, type caches, import registries
 
-- [ ] **13. String hashing** — strings usable as HashMap keys [#78](https://github.com/shanehyde/whist/issues/78)
+- [x] **13. String hashing** — strings usable as HashMap keys [#78](https://github.com/shanehyde/whist/issues/78)
   - *Test:* `var m = new HashMap<string, i64>{}; m.set("x", 42);`
   - *Why:* identifier → symbol mapping is the #1 use case
 
-**Milestone:** can implement a symbol table in Whist.
+**Milestone:** can implement a symbol table in Whist. ✅
 
 ---
 
@@ -94,17 +94,21 @@ The existing `hash_table.w` test shows it's *possible* with generics, but a buil
 The compiler iterates over dynamic arrays in nearly every function.
 Currently `foreach` only supports integer ranges.
 
-- [ ] **14. Foreach over Vec\<T\>** — `foreach (const item in vec) { ... }` [#79](https://github.com/shanehyde/whist/issues/79)
+- [x] **14. Foreach over Vec\<T\>** — `foreach (const item in vec) { ... }` [#79](https://github.com/shanehyde/whist/issues/79)
   - *Test:* push items to vec, foreach and sum them, assert correct total
   - *Why:* replaces `for (int i = 0; i < count; i++)` pattern
 
-- [ ] **15. Foreach over Span\<T\>** — `foreach (const item in span) { ... }` [#80](https://github.com/shanehyde/whist/issues/80)
+- [x] **15. Foreach over Span\<T\>** — `foreach (const item in span) { ... }` [#80](https://github.com/shanehyde/whist/issues/80)
   - *Test:* create span from array, foreach and collect
   - *Why:* same iteration pattern for immutable slices
 
 - [ ] **16. Foreach over HashMap keys** — `foreach (const key in map) { ... }` [#81](https://github.com/shanehyde/whist/issues/81)
   - *Test:* insert entries, iterate, verify all keys visited
   - *Why:* walking symbol tables, collecting types
+
+- [x] **16b. Foreach over string** — `foreach (const c in str) { ... }` yielding `char` [#104](https://github.com/shanehyde/whist/issues/104)
+  - *Test:* iterate "abc", assert each character matches expected value
+  - *Why:* lexer scans source character-by-character
 
 **Milestone:** can iterate all compiler data structures idiomatically.
 
