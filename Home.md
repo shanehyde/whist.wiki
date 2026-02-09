@@ -8,6 +8,10 @@ Welcome to the Whist wiki!
 - [[Self-Hosting Checklist|Self-Hosting-Checklist]]
 - [[Progress|Progress]]
 
+## Design
+
+- [[Module System Design|module-system-design]]
+
 ## Language Features
 
 - [[Closures|closures]]
