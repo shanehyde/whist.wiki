@@ -16,7 +16,6 @@ Welcome to the Whist wiki!
 
 - [[Closures|closures]]
 - [[Comptime|comptime]]
-- [[Enums with Data|enums-with-data]]
 - [[Nullable Types|nullable-types]]
 - [[Pattern Matching|pattern-matching]]
 - [[Reflection|reflection]]
