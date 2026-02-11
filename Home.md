@@ -28,7 +28,6 @@ Welcome to the Whist wiki!
 ## Error Handling
 
 - [[Error Messages|error-messages]]
-- [[Result and Option|result-option]]
 
 ## Memory Management
 
