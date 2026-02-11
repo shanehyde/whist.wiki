@@ -500,5 +500,4 @@ impl Cache {
 ## Related Features
 
 - [Union Types](union-types.md) - `?T` as `T | null`
-- [Result/Option](result-option.md) - Relationship with Option type
 - [Pattern Matching](pattern-matching.md) - Matching on nullable values

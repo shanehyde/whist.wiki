@@ -456,6 +456,5 @@ func run(): Result<void, AppError> {
 ## Related Features
 
 - [Pattern Matching](pattern-matching.md) - Primary way to deconstruct unions
-- [Result/Option](result-option.md) - Built on union types
 - [Generics](../FEATURES.md) - Parameterized union types
 - [Traits](traits.md) - Implementing behavior for unions

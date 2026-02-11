@@ -151,4 +151,3 @@ This design optimizes for:
 - [Traits](traits) — Trait declarations, impl blocks, bounds
 - [Type Aliases](type-aliases) — `type` keyword, alias resolution
 - [Vectors](vectors) — Vec<T> builtin behavior
-- [Result and Option](result-option) — Option<T>/Result<T> builtin behavior

@@ -250,5 +250,4 @@ func print_table(items: Span<Item>): void {
 ## Related Features
 
 - [Traits](traits.md) - `ToString` trait for custom types
-- [Result/Option](result-option.md) - Formatting error messages
 - Standard library string functions

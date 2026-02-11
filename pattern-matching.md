@@ -308,6 +308,5 @@ match state {
 
 ## Related Features
 
-- [Result/Option types](result-option.md) - Primary use case for pattern matching
 - [Traits](traits.md) - Pattern matching on trait objects
 - Enums - Enhanced with data-carrying variants

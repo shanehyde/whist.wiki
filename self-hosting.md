@@ -322,6 +322,5 @@ Rough ordering (not time estimates):
 ## Related Features
 
 - [Memory Management](memory-management.md) - How wc manages AST memory
-- [Result/Option](result-option.md) - Error handling in compiler
 - [Union Types](union-types.md) - AST node representation
 - [Pattern Matching](pattern-matching.md) - Processing AST nodes

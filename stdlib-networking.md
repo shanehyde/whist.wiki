@@ -534,6 +534,5 @@ func shorten_url(long_url: string): Result<string, Error> {
 
 ## Related Features
 
-- [Result/Option](result-option.md) - Error handling
 - [Traits](traits.md) - Read, Write for streams
 - [String Interpolation](string-interpolation.md) - URL building

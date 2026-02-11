@@ -494,4 +494,3 @@ See [Comptime](comptime.md) for more examples.
 - [String Interpolation](string-interpolation.md) — Debug derive benefits from string interpolation
 - [Pattern Matching](pattern-matching.md) — Enum derives may need pattern matching for data variants
 - [Union Types](union-types.md) — Derives on unions need to handle variant payloads
-- [Result/Option](result-option.md) — Deserialize derives return `Result<T, Error>`

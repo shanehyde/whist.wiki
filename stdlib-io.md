@@ -528,6 +528,5 @@ func load_config(path: string): Result<Config, Error> {
 
 ## Related Features
 
-- [Result/Option](result-option.md) - Error handling
 - [Traits](traits.md) - Read, Write, Seek traits
 - [Closures](closures.md) - Callbacks for async I/O

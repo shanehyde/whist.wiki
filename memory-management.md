@@ -465,6 +465,5 @@ For the bootstrap compiler, consider starting simple:
 
 ## Related Features
 
-- [Result/Option](result-option.md) - Error handling for allocation failures
 - [Traits](traits.md) - `Drop` trait for custom destructors
 - [Closures](closures.md) - Capture semantics for owned values
