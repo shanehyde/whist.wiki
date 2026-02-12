@@ -15,6 +15,7 @@ Welcome to the Whist wiki!
 ## Language Features
 
 - [[Closures|closures]]
+- [[Concurrency|concurrency]]
 - [[Comptime|comptime]]
 - [[Nullable Types|nullable-types]]
 - [[Pattern Matching|pattern-matching]]
