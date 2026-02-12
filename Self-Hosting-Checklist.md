@@ -153,9 +153,10 @@ and comparators for sorting.
 The compiler uses return codes and error flags. A standard Result type
 with match makes this cleaner.
 
-- [ ] **21. Result\<T,E\> in std library** — standard Result enum [#86](https://github.com/shanehyde/whist/issues/86)
+- [x] **21. Result\<T,E\> in std library** — standard Result enum [#86](https://github.com/shanehyde/whist/issues/86)
   - *Test:* return `Result::Ok(value)` and `Result::Err(msg)`, match on both
   - *Why:* structured error propagation for parse/check phases
+  - *Note:* Result, Option, and Drop now provided by the implicit prelude module ([#161](https://github.com/shanehyde/whist/issues/161)) — available in every file without `import`
 
 - [ ] **22. String error messages** — `Result<Node, string>` pattern [#87](https://github.com/shanehyde/whist/issues/87)
   - *Test:* function that returns error string, caller matches and prints it
