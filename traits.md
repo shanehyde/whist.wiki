@@ -150,30 +150,115 @@ where
 { ... }
 ```
 
-## Phase 3 (Future)
+## Phase 3: `dyn Trait` — Dynamic Dispatch ([#201](https://github.com/shanehyde/whist/issues/201))
 
-### Trait Objects (Dynamic Dispatch)
+Runtime polymorphism via vtables. Uses `dyn Trait` syntax (same as Rust) to make dynamic dispatch explicit at the type level.
 
-Runtime polymorphism via vtables:
+### Syntax
 
 ```whist
-func log(item: &Printable): void {
-    print(item.to_string());
+// Parameter — accepts any type implementing Animal
+func feed(a: dyn Animal): void {
+    a.eat();
+}
+
+// Variable
+var a: dyn Animal = dog;
+
+// Heterogeneous collections
+var animals: Vec<dyn Animal> = [];
+animals.push(dog);
+animals.push(cat);
+for a in animals {
+    a.eat();  // dynamic dispatch
+}
+
+// Struct fields
+struct Zoo {
+    animals: Vec<dyn Animal>,
 }
 ```
 
-Would generate:
+`dyn` is a reserved keyword. The type `dyn TraitName` is an existential — it can hold any concrete type that implements `TraitName`.
+
+### Representation
+
+A `dyn Trait` value is a fat pointer (two words):
 
 ```c
 typedef struct {
-    string (*to_string)(void* self);
-} Printable_vtable;
-
-typedef struct {
-    void* data;
-    Printable_vtable* vtable;
-} Printable_trait_object;
+    void* data;            // pointer to RC-managed concrete value
+    Animal_vtable* vtable; // pointer to static vtable
+} dyn_Animal;
 ```
+
+### Vtable Layout
+
+Every vtable has a `__drop` entry for RC cleanup, followed by the trait's methods:
+
+```c
+typedef struct {
+    void (*__drop)(void* self);   // always first — calls __rc_dec or __rc_dec_TypeName
+    void (*eat)(void* self);
+    void (*sleep)(void* self);
+} Animal_vtable;
+```
+
+One static vtable is generated per (ConcreteType, Trait) pair:
+
+```c
+static Animal_vtable Dog_Animal_vtable = {
+    .__drop = (void(*)(void*))__rc_dec_Dog,
+    .eat    = (void(*)(void*))Dog_eat,
+    .sleep  = (void(*)(void*))Dog_sleep,
+};
+```
+
+### RC Integration
+
+`dyn Trait` values are always RC-managed (owning). The lifecycle:
+
+1. **Construction**: `var a: dyn Animal = dog` → `__rc_inc(dog)`, build fat pointer `{ .data = dog, .vtable = &Dog_Animal_vtable }`
+2. **Method call**: `a.eat()` → `a.vtable->eat(a.data)` (indirect call)
+3. **Scope exit**: `a.vtable->__drop(a.data)` → calls `__rc_dec_Dog(data)` which handles Drop + field cleanup
+
+The `__drop` vtable entry ensures correct teardown of the concrete type even though the call site doesn't know the concrete type. This allows `dyn Trait` values to safely hold RC fields.
+
+### Implicit Coercion
+
+Concrete types coerce to `dyn Trait` automatically when:
+- Assigning to a `dyn Trait` variable
+- Passing to a `dyn Trait` parameter
+- Pushing to a `Vec<dyn Trait>`
+
+The checker verifies the impl exists at the coercion site. No explicit cast needed.
+
+### Object Safety
+
+Not all traits can be used with `dyn`. Error at the usage site (not at trait definition):
+
+- **No `Self` in return position** — the concrete return size is unknown
+- **No generic methods** — would require infinite vtable entries
+- **All methods must have a receiver** — no associated functions
+
+```
+error: trait 'Cloneable' cannot be used as 'dyn Cloneable'
+  --> file.w:10:15
+   | func clone(): Self
+   |               ^^^^ returns Self, which has unknown size behind dyn
+```
+
+### Grammar
+
+```bnf
+<type> = ... | "dyn" <identifier> ;
+```
+
+### Deferred
+
+- **Downcasting** — `dyn Animal` back to `Dog` (via pattern matching or `as`)
+- **Multiple trait objects** — `dyn Animal + Printable`
+- **Borrowed dyn** — `&dyn Trait` (non-owning view, for when borrows are added)
 
 ### Orphan Rules
 
@@ -189,12 +274,11 @@ Traits for operator dispatch (`Add`, `Sub`, etc.).
 
 ## Open Questions
 
-1. Syntax for trait objects: `&Trait`, `dyn Trait`, `impl Trait`?
-2. Allow multiple trait impls for same type?
-3. Negative trait bounds (`T: !Copy`)?
-4. Marker traits (no methods, just tag types)?
-5. Const trait methods?
-6. Trait aliases?
+1. Allow multiple trait impls for same type?
+2. Negative trait bounds (`T: !Copy`)?
+3. Marker traits (no methods, just tag types)?
+4. Const trait methods?
+5. Trait aliases?
 
 ## Related Features
 
