@@ -194,11 +194,10 @@ typedef struct {
 
 ### Vtable Layout
 
-Every vtable has a `__drop` entry for RC cleanup, followed by the trait's methods:
+Vtables contain only the trait's methods — no drop/cleanup entry needed, since RC cleanup is handled by the cleanup pointer embedded in the RC header ([#202](https://github.com/shanehyde/whist/issues/202)):
 
 ```c
 typedef struct {
-    void (*__drop)(void* self);   // always first — calls __rc_dec or __rc_dec_TypeName
     void (*eat)(void* self);
     void (*sleep)(void* self);
 } Animal_vtable;
@@ -208,7 +207,6 @@ One static vtable is generated per (ConcreteType, Trait) pair:
 
 ```c
 static Animal_vtable Dog_Animal_vtable = {
-    .__drop = (void(*)(void*))__rc_dec_Dog,
     .eat    = (void(*)(void*))Dog_eat,
     .sleep  = (void(*)(void*))Dog_sleep,
 };
@@ -216,13 +214,15 @@ static Animal_vtable Dog_Animal_vtable = {
 
 ### RC Integration
 
-`dyn Trait` values are always RC-managed (owning). The lifecycle:
+`dyn Trait` values are always RC-managed (owning). This relies on the RC header cleanup pointer ([#202](https://github.com/shanehyde/whist/issues/202)) — each RC allocation carries a `cleanup` function pointer in its header that knows how to tear down the concrete type.
+
+The lifecycle:
 
 1. **Construction**: `var a: dyn Animal = dog` → `__rc_inc(dog)`, build fat pointer `{ .data = dog, .vtable = &Dog_Animal_vtable }`
 2. **Method call**: `a.eat()` → `a.vtable->eat(a.data)` (indirect call)
-3. **Scope exit**: `a.vtable->__drop(a.data)` → calls `__rc_dec_Dog(data)` which handles Drop + field cleanup
+3. **Scope exit**: `__rc_dec(a.data)` — the cleanup function in the RC header handles Drop and field cleanup for the concrete type, no vtable involvement needed
 
-The `__drop` vtable entry ensures correct teardown of the concrete type even though the call site doesn't know the concrete type. This allows `dyn Trait` values to safely hold RC fields.
+This works because every RC-allocated object already knows how to clean itself up via its header. The `dyn` call site doesn't need to know the concrete type — it just calls `__rc_dec`.
 
 ### Implicit Coercion
 
