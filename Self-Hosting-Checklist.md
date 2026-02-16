@@ -67,10 +67,10 @@ The compiler has 44 `switch` statements, almost all dispatching on `node->type` 
 
 ---
 
-## Phase 6: First-Class Functions
+## Phase 6: First-Class Functions [COMPLETE]
 
 - [x] **19. Function pointer types** -- `func(i32, i32): bool` as a type [#84](https://github.com/shanehyde/whist/issues/84) (PR [#190](https://github.com/shanehyde/whist/pull/190))
-- [ ] **20. Anonymous functions (stretch)** -- inline function expressions [#85](https://github.com/shanehyde/whist/issues/85)
+- [x] **20. Anonymous functions (stretch)** -- inline function expressions [#85](https://github.com/shanehyde/whist/issues/85) (PR [#245](https://github.com/shanehyde/whist/pull/245))
 
 **Milestone:** can write generic tree walkers.
 
@@ -136,7 +136,7 @@ Only **8 items** remain before the self-hosting feature set is complete:
 | # | Feature | Priority | Issue |
 |---|---------|----------|-------|
 | 16 | Foreach over HashMap keys | High | [#81](https://github.com/shanehyde/whist/issues/81) |
-| 20 | Anonymous functions | Stretch | [#85](https://github.com/shanehyde/whist/issues/85) |
+| ~~20~~ | ~~Anonymous functions~~ | ~~Stretch~~ | ~~[#85](https://github.com/shanehyde/whist/issues/85)~~ |
 | 27 | Multi-line strings | Medium | [#92](https://github.com/shanehyde/whist/issues/92) |
 | -- | Vec equality | Medium | [#107](https://github.com/shanehyde/whist/issues/107) |
 | -- | Safe Vec pop | Medium | [#112](https://github.com/shanehyde/whist/issues/112) |
