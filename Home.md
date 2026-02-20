@@ -14,6 +14,7 @@ Welcome to the Whist wiki!
 
 ## Language Features
 
+- [[Box|box]]
 - [[Closures|closures]]
 - [[Concurrency|concurrency]]
 - [[Comptime|comptime]]
