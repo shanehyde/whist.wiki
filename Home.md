@@ -34,6 +34,7 @@ Welcome to the Whist wiki!
 ## Memory Management
 
 - [[Memory Management|memory-management]]
+- [[Ownership|ownership]]
 
 ## Standard Library
 
